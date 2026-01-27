@@ -1,0 +1,69 @@
+# Binaries
+/bin/
+/cmd/catalog-service/catalog-service
+/cmd/pricing-service/pricing-service
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binaries
+*.test
+*.out
+coverage.out
+coverage.html
+
+# Go workspace file
+go.work
+go.work.sum
+
+# Dependencies
+/vendor/
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+.env.local
+.env.*
+!.env.example
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+*.pid
+nohup.out
+logs/
+!logs/.gitkeep
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Docker
+docker-compose.override.yml
+
+# Kubernetes secrets
+deploy/k8s/*secret*.yaml
+!deploy/k8s/*secret*.example.yaml
+
+# Build artifacts
+dist/
+build/
+catalog-service
+pricing-service
+
+# OS
+Thumbs.db
+.DS_Store

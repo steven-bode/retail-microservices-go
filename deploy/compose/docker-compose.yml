@@ -1,0 +1,141 @@
+services:
+  # PostgreSQL für catalog-service
+  catalog-db:
+    image: postgres:16-alpine
+    container_name: catalog-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: catalog_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - catalog-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - retail-network
+
+  # PostgreSQL für pricing-service
+  pricing-db:
+    image: postgres:16-alpine
+    container_name: pricing-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: pricing_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - pricing-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - retail-network
+
+  # NATS JetStream
+  nats:
+    image: nats:2.10-alpine
+    container_name: nats
+    command: ["-js", "-sd", "/data"]
+    ports:
+      - "4222:4222"  # Client connections
+      - "8222:8222"  # HTTP management
+    volumes:
+      - nats-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "http://localhost:8222/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - retail-network
+
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    ports:
+      - "9090:9090"
+    volumes:
+      - ../prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    networks:
+      - retail-network
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ../grafana/provisioning:/etc/grafana/provisioning:ro
+    networks:
+      - retail-network
+
+  # Jaeger (Distributed Tracing)
+  jaeger:
+    image: jaegertracing/all-in-one:1.52
+    container_name: jaeger
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+    ports:
+      - "16686:16686"  # Jaeger UI
+      - "14268:14268"  # Jaeger collector HTTP
+      - "4317:4317"    # OTLP gRPC
+      - "4318:4318"    # OTLP HTTP
+    networks:
+      - retail-network
+
+  # catalog-service (optional - für vollständiges local setup)
+  # catalog-service:
+  #   build:
+  #     context: ../..
+  #     dockerfile: deploy/docker/Dockerfile.catalog
+  #   container_name: catalog-service
+  #   environment:
+  #     SERVICE_NAME: catalog-service
+  #     SERVICE_VERSION: 0.1.0
+  #     APP_ENV: development
+  #     HTTP_PORT: 8080
+  #     LOG_LEVEL: debug
+  #     DATABASE_URL: postgres://postgres:postgres@catalog-db:5432/catalog_db?sslmode=disable
+  #     NATS_URL: nats://nats:4222
+  #   ports:
+  #     - "8080:8080"
+  #   networks:
+  #     - retail-network
+  #   depends_on:
+  #     catalog-db:
+  #       condition: service_healthy
+  #     nats:
+  #       condition: service_healthy
+
+volumes:
+  catalog-db-data:
+  pricing-db-data:
+  nats-data:
+  prometheus-data:
+  grafana-data:
+
+networks:
+  retail-network:
+    driver: bridge

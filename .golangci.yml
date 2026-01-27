@@ -1,0 +1,59 @@
+linters:
+  enable:
+    - errcheck
+    - gosimple
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - gofmt
+    - goimports
+    - misspell
+    - revive
+    - gosec
+    - unconvert
+    - goconst
+    - gocyclo
+    - bodyclose
+    - noctx
+    - nolintlint
+
+linters-settings:
+  gocyclo:
+    min-complexity: 15
+  goconst:
+    min-len: 3
+    min-occurrences: 3
+  gosec:
+    excludes:
+      - G104  # Audit errors not checked (wir prüfen explizit)
+
+issues:
+  exclude-rules:
+    # Exclude test files from certain linters
+    - path: _test\.go
+      linters:
+        - gocyclo
+        - gosec
+        - errcheck
+    # Exclude stuttering names for domain types (part of API design)
+    - linters:
+        - revive
+      text: "type name will be used as.*DomainEvent.*and that stutters"
+    - linters:
+        - revive
+      text: "type name will be used as.*OutboxPublisher.*and that stutters"
+    - linters:
+        - revive
+      text: "type name will be used as.*OutboxEvent.*and that stutters"
+
+  max-issues-per-linter: 0
+  max-same-issues: 0
+
+run:
+  timeout: 5m
+  tests: true
+  skip-dirs:
+    - vendor
+    - bin
+    - dist
